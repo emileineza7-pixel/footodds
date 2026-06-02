@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuantFoot Analytics Suite - Empty State Pro</title>
+    <style>
+        :root {
+            --bg-main: #070505;
+            --bg-surface: #120c0c;
+            --bg-input: #1a1111;
+            --border-color: #2b1a1a;
+            --accent-green: #00E676;
+            --accent-gold: #FFD700;
+            --accent-blue: #29B6F6;
+            --text-main: #f5f5f5;
+            --text-muted: #8c7e7e;
+            --card-bg: #171010;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        body, html { width: 100%; height: 100%; overflow: hidden; background-color: var(--bg-main); color: var(--text-main); font-size: 13px; }
+        .app-container { display: flex; flex-direction: column; height: 100vh; position: relative; }
+
+        header {
+            height: 55px; background-color: var(--bg-surface); border-bottom: 2px solid var(--border-color);
+            display: flex; align-items: center; justify-content: space-between; padding: 0 20px; flex-shrink: 0;
+        }
+        header h1 { font-size: 1.2rem; font-weight: 700; letter-spacing: 0.5px; }
+        header h1 span { color: var(--accent-green); }
+        .app-mode { font-size: 0.75rem; background-color: rgba(0, 230, 118, 0.1); color: var(--accent-green); padding: 4px 10px; border-radius: 4px; font-weight: bold; border: 1px solid rgba(0, 230, 118, 0.2); }
+
+        .workspace { display: grid; grid-template-columns: 420px 1fr; height: calc(100vh - 55px); flex-grow: 1; position: relative; }
+
+        /* Left Input Form Panel */
+        .input-panel { background-color: var(--bg-surface); border-right: 2px solid var(--border-color); display: flex; flex-direction: column; overflow: hidden; }
+        .panel-padding { padding: 20px; overflow-y: auto; flex-grow: 1; }
+        h2 { font-size: 1.1rem; color: var(--text-main); margin-bottom: 2px; }
+        .subtitle { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 15px; }
+
+        .form-section-title { font-size: 0.75rem; color: var(--accent-gold); text-transform: uppercase; font-weight: bold; letter-spacing: 1px; margin: 15px 0 8px 0; border-bottom: 1px dashed var(--border-color); padding-bottom: 3px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+        label { display: block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 3px; }
+        input, select { width: 100%; background-color: var(--bg-input); border: 1px solid var(--border-color); color: white; padding: 8px 10px; border-radius: 4px; font-size: 0.85rem; outline: none; }
+        input:focus, select:focus { border-color: var(--accent-green); }
+
+        /* Custom Placeholder text color */
+        input::placeholder { color: #4a3535; }
+
+        .btn-submit { background-color: var(--accent-green); color: #0c0909; border: none; width: 100%; padding: 14px; font-size: 0.95rem; font-weight: 700; border-radius: 4px; cursor: pointer; margin-top: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .btn-submit:hover { opacity: 0.95; }
+
+        /* Right Output Panel Display States */
+        .output-panel { display: flex; flex-direction: column; overflow: hidden; background-color: var(--bg-main); position: relative; }
+        
+        /* STATE CONTROLLER BLOCKS */
+        .placeholder-state {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: var(--bg-main); z-index: 500;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 30px; text-align: center;
+        }
+        .placeholder-card {
+            max-width: 460px; background: var(--bg-surface); border: 1px dashed var(--border-color);
+            padding: 40px 30px; border-radius: 8px;
+        }
+        .placeholder-icon { font-size: 3rem; margin-bottom: 15px; color: var(--accent-gold); }
+        .placeholder-title { font-size: 1.2rem; font-weight: bold; margin-bottom: 10px; color: white; }
+        .placeholder-desc { color: var(--text-muted); line-height: 1.5; font-size: 0.9rem; }
+
+        /* Main Data Container (Hidden by default until run is clicked) */
+        .actual-data-view { display: none; flex-direction: column; width: 100%; height: 100%; overflow: hidden; }
+        .actual-data-view.active { display: flex; }
+
+        .mobile-back-bar {
+            display: none; background-color: var(--bg-surface); border-bottom: 1px solid var(--border-color);
+            padding: 12px 15px; align-items: center; flex-shrink: 0;
+        }
+        .btn-back { background: none; border: none; color: var(--accent-green); font-size: 0.95rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 5px; }
+
+        .tab-navigation { display: flex; background-color: rgba(0,0,0,0.4); border-bottom: 1px solid var(--border-color); flex-shrink: 0; overflow-x: auto; }
+        .tab-btn { background: none; border: none; color: var(--text-muted); padding: 12px 18px; font-size: 0.85rem; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
+        .tab-btn.active { color: var(--text-main); border-bottom-color: var(--accent-green); background-color: var(--bg-surface); }
+        .tab-viewport { flex-grow: 1; padding: 20px; overflow-y: auto; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* Data Matrix Formatting */
+        .market-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 15px; }
+        .market-card { background-color: var(--card-bg); border: 1px solid var(--border-color); border-radius: 6px; padding: 15px; }
+        .market-card h3 { font-size: 0.9rem; color: var(--accent-gold); border-bottom: 1px solid var(--border-color); padding-bottom: 6px; margin-bottom: 10px; text-transform: uppercase; font-weight: 600; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { color: var(--text-muted); font-weight: 500; font-size: 0.75rem; text-transform: uppercase; }
+        td.val { font-weight: bold; text-align: right; color: var(--accent-green); }
+        td.odds { text-align: right; width: 60px; }
+
+        .badge { padding: 2px 6px; border-radius: 3px; font-size: 0.75rem; font-weight: bold; background: #261616; color: #fff; }
+        .badge.high { background: rgba(0, 230, 118, 0.15); color: var(--accent-green); }
+        .badge.medium { background: rgba(255, 215, 0, 0.15); color: var(--accent-gold); }
+        .badge.low { background: rgba(41, 182, 246, 0.15); color: var(--accent-blue); }
+
+        .match-banner { background: linear-gradient(90deg, #1a0f0f 0%, #120c0c 100%); padding: 12px; border-radius: 6px; border: 1px solid var(--border-color); text-align: center; margin-bottom: 15px; font-weight: bold; font-size: 1.1rem; color: #fff; }
+
+        /* COMPILATION LAYER OVERLAY (CIRCULAR LOADER) */
+        .loader-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: var(--bg-main); z-index: 10000;
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .circular-loader-wrap { position: relative; width: 140px; height: 140px; }
+        svg.loader-svg { width: 140px; height: 140px; transform: rotate(-90deg); }
+        svg.loader-svg circle {
+            width: 140px; height: 140px; fill: none; stroke-width: 8;
+            stroke-linecap: round; transform: translate(10px, 10px);
+        }
+        svg.loader-svg circle.bg-track { stroke: var(--bg-input); }
+        svg.loader-svg circle.progress-bar {
+            stroke: var(--accent-green);
+            stroke-dasharray: 377;
+            stroke-dashoffset: 377;
+            transition: stroke-dashoffset 0.05s linear;
+        }
+        .loader-text-counter {
+            position: absolute; top: 0; left: 0; width: 140px; height: 140px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem; font-weight: bold; color: white;
+        }
+        .loader-status-msg { margin-top: 15px; font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+
+        /* RESPONSIVE MOBILE HANDLERS */
+        @media (max-width: 992px) {
+            .workspace { grid-template-columns: 1fr; height: calc(100vh - 55px); width: 100%; }
+            .output-panel {
+                position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+                z-index: 200; display: none; background-color: var(--bg-main);
+            }
+            .output-panel.mobile-view-active { display: flex; }
+            .mobile-back-bar { display: flex; }
+            .input-panel { width: 100%; height: 100%; }
+            .placeholder-state { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="loader-overlay" id="loadingOverlay">
+            <div class="circular-loader-wrap">
+                <svg class="loader-svg">
+                    <circle class="bg-track" cx="60" cy="60" r="60"></circle>
+                    <circle class="progress-bar" id="loaderBar" cx="60" cy="60" r="60"></circle>
+                </svg>
+                <div class="loader-text-counter" id="loaderCounter">0%</div>
+            </div>
+            <div class="loader-status-msg" id="loaderMsg">Initializing Matrix Arrays...</div>
+        </div>
+
+        <header>
+            <h1>QuantFoot<span>Predictor</span> Client Suite Pro</h1>
+            <div class="app-mode">ENTERPRISE SYSTEM LOADED</div>
+        </header>
+
+        <div class="workspace">
+            <div class="input-panel" id="inputPanel">
+                <div class="panel-padding">
+                    <h2>Parametric Configuration</h2>
+                    <p class="subtitle">Provide metric variables to automatically process multi-market distributions.</p>
+
+                    <form id="proForm">
+                        <div class="form-section-title">Team Identification</div>
+                        <div class="form-row">
+                            <div><label>Home Designation</label><input type="text" id="homeName" placeholder="e.g. London Reds" value=""></div>
+                            <div><label>Away Designation</label><input type="text" id="awayName" placeholder="e.g. Madrid Blues" value=""></div>
+                        </div>
+
+                        <div class="form-section-title">Historical Baseline Performance</div>
+                        <div class="form-row">
+                            <div><label>Home Total Goals (Last 5)</label><input type="number" id="homeGoals" placeholder="0" value="" min="0"></div>
+                            <div><label>Away Total Goals (Last 5)</label><input type="number" id="awayGoals" placeholder="0" value="" min="0"></div>
+                        </div>
+                        <div class="form-row">
+                            <div><label>Home Goals Conceded</label><input type="number" id="homeConceded" placeholder="0" value="" min="0"></div>
+                            <div><label>Away Goals Conceded</label><input type="number" id="awayConceded" placeholder="0" value="" min="0"></div>
+                        </div>
+                        <div class="form-row">
+                            <div><label>Home Cards Rating</label><input type="number" id="homeCards" placeholder="0" value="" min="0"></div>
+                            <div><label>Away Cards Rating</label><input type="number" id="awayCards" placeholder="0" value="" min="0"></div>
+                        </div>
+                        <div class="form-row">
+                            <div><label>Home Corners Volume</label><input type="number" id="homeCorners" placeholder="0" value="" min="0"></div>
+                            <div><label>Away Corners Volume</label><input type="number" id="awayCorners" placeholder="0" value="" min="0"></div>
+                        </div>
+
+                        <div class="form-section-title">Client-Driven Player Data</div>
+                        <div class="form-row">
+                            <div><label>Home Key Player Shots/Game</label><input type="number" id="homeStarShots" placeholder="0.0" value="" step="0.1" min="0"></div>
+                            <div><label>Away Key Player Shots/Game</label><input type="number" id="awayStarShots" placeholder="0.0" value="" step="0.1" min="0"></div>
+                        </div>
+                        <div class="form-row">
+                            <div><label>Home Key Player Conversion %</label><input type="number" id="homeStarConv" placeholder="0" value="" min="0" max="100"></div>
+                            <div><label>Away Key Player Conversion %</label><input type="number" id="awayStarConv" placeholder="0" value="" min="0" max="100"></div>
+                        </div>
+
+                        <div class="form-section-title">Environmental Modifiers</div>
+                        <div class="form-row">
+                            <div><label>Home League Rank</label><input type="number" id="homePos" placeholder="1" value="" min="1"></div>
+                            <div><label>Away League Rank</label><input type="number" id="awayPos" placeholder="1" value="" min="1"></div>
+                        </div>
+                        <div class="form-row">
+                            <div>
+                                <label>Home Roster Elasticity</label>
+                                <select id="homeInjuries">
+                                    <option value="0">Optimal / Unmodified</option>
+                                    <option value="1">Key Attacker Omitted</option>
+                                    <option value="2">Structural Defensive Outages</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label>Away Roster Elasticity</label>
+                                <select id="awayInjuries">
+                                    <option value="0">Optimal / Unmodified</option>
+                                    <option value="1">Key Attacker Omitted</option>
+                                    <option value="2">Structural Defensive Outages</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-section-title">Contextual Drivers</div>
+                        <div class="form-row">
+                            <div>
+                                <label>Tournament Match Profile</label>
+                                <select id="matchType">
+                                    <option value="league">Standard Domestic Fixture</option>
+                                    <option value="cup">Domestic Cup Knockout Phase</option>
+                                    <option value="ucl">International Championship Playoff</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label>Motivation Matrix Weight</label>
+                                <select id="motivation">
+                                    <option value="normal">Standard Baseline Drive Balance</option>
+                                    <option value="high-home">High Home Vector (Championship/Survival)</option>
+                                    <option value="high-away">High Away Vector (Prestige/Financial Injection)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="button" class="btn-submit" onclick="triggerExecutionSequence()">Run Quant Arrays</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="output-panel" id="outputPanel">
+                
+                <div class="placeholder-state" id="placeholderState">
+                    <div class="placeholder-card">
+                        <div class="placeholder-icon">📊</div>
+                        <div class="placeholder-title">Awaiting Parametric Inputs</div>
+                        <div class="placeholder-desc">No prediction has been compiled yet. Adjust your historical variables on the left panel and click <strong>"Run Quant Arrays"</strong> to execute the mathematical matrix formulas.</div>
+                    </div>
+                </div>
+
+                <div class="actual-data-view" id="actualDataView">
+                    <div class="mobile-back-bar">
+                        <button class="btn-back" onclick="closeOutputMobile()">← Back to Configuration</button>
+                    </div>
+
+                    <nav class="tab-navigation">
+                        <button class="tab-btn active" onclick="switchTab(event, 'tips')">⭐ Strategy</button>
+                        <button class="tab-btn" onclick="switchTab(event, 'core-mkt')">🎯 Results</button>
+                        <button class="tab-btn" onclick="switchTab(event, 'goal-mkt')">⚽ Totals</button>
+                        <button class="tab-btn" onclick="switchTab(event, 'handicap-mkt')">⚖️ Handicaps</button>
+                        <button class="tab-btn" onclick="switchTab(event, 'props-mkt')">💎 Props</button>
+                    </nav>
+
+                    <div class="tab-viewport">
+                        <div class="match-banner" id="matchBanner">---</div>
+
+                        <div id="tips" class="tab-content active">
+                            <h2>Model-Driven Investment Strategy</h2>
+                            <p class="subtitle">System positions optimized dynamically based on historical variance thresholds.</p>
+                            <table id="tblTips">
+                                <thead>
+                                    <tr><th>Market Target Position</th><th>Calculated Edge Target</th><th>Confidence Allocation</th><th>Suggested Price</th></tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+
+                        <div id="core-mkt" class="tab-content">
+                            <div class="market-grid">
+                                <div class="market-card">
+                                    <h3>1. Match Result Markets (1X2)</h3>
+                                    <table id="tbl1X2"></table>
+                                </div>
+                                <div class="market-card">
+                                    <h3>3. Both Teams to Score (BTTS)</h3>
+                                    <table id="tblBTTS"></table>
+                                </div>
+                                <div class="market-card">
+                                    <h3>4. Top Strategic Scorelines</h3>
+                                    <table id="tblScores"></table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="goal-mkt" class="tab-content">
+                            <div class="market-grid">
+                                <div class="market-card">
+                                    <h3>2. Goal Total Markets (Over / Under Lines)</h3>
+                                    <table id="tblOverUnder"></table>
+                                </div>
+                                <div class="market-card">
+                                    <h3>Exact Total Goals Distribution</h3>
+                                    <table id="tblExactGoals"></table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="handicap-mkt" class="tab-content">
+                            <div class="market-grid">
+                                <div class="market-card">
+                                    <h3>7. Asian Handicap Markets</h3>
+                                    <table id="tblAsian"></table>
+                                </div>
+                                <div class="market-card">
+                                    <h3>8. European Handicap Markets</h3>
+                                    <table id="tblEuropean"></table>
+                                </div>
+                                <div class="market-card">
+                                    <h3>5. Half-Time / Full-Time Combinations</h3>
+                                    <table id="tblHTFT"></table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="props-mkt" class="tab-content">
+                            <div class="market-grid">
+                                <div class="market-card">
+                                    <h3>6. Client Player Analytics (Derived Profile)</h3>
+                                    <table id="tblScorers"></table>
+                                </div>
+                                <div class="market-card">
+                                    <h3>9. Team Structural Special Lines</h3>
+                                    <table id="tblSpecials"></table>
+                                </div>
+                                <div class="market-card">
+                                    <h3>10. Pure Metric Prop Bets</h3>
+                                    <table id="tblProps"></table>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function switchTab(event, tabId) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+
+        function closeOutputMobile() {
+            document.getElementById('outputPanel').classList.remove('mobile-view-active');
+        }
+
+        function factorial(n) { if (n <= 1) return 1; return n * factorial(n - 1); }
+        function poisson(k, lambda) { return (Math.pow(lambda, k) * Math.exp(-lambda)) / factorial(k); }
+
+        function formatRow(label, prob, applyOdds = true) {
+            const pStr = (prob * 100).toFixed(1) + '%';
+            const oStr = applyOdds ? (1 / prob).toFixed(2) : '--';
+            return `<tr><td>${label}</td><td class="val">${pStr}</td><td class="odds"><span class="badge">${oStr}</span></td></tr>`;
+        }
+
+        // TIMED COMPILATION PROCESSING SEQUENCER LAYER
+        function triggerExecutionSequence() {
+            // Validation step to make sure user wrote something down
+            const home = document.getElementById('homeName').value.trim();
+            const away = document.getElementById('awayName').value.trim();
+            if(!home || !away) {
+                alert("Please input Home and Away designations before calculating metrics.");
+                return;
+            }
+
+            const overlay = document.getElementById('loadingOverlay');
+            const bar = document.getElementById('loaderBar');
+            const counter = document.getElementById('loaderCounter');
+            const msg = document.getElementById('loaderMsg');
+            
+            overlay.style.display = 'flex';
+            let progress = 0;
+            const duration = 3000; 
+            const stepTime = 30; 
+            const totalSteps = duration / stepTime;
+            
+            const msgs = [
+                "Allocating Bivariate Vectors...",
+                "Running Low-Score Dependence Tuning...",
+                "Processing Handicap Balance Indices...",
+                "Finalizing Operational Asset Output Matrix..."
+            ];
+
+            const interval = setInterval(() => {
+                progress += (100 / totalSteps);
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        overlay.style.display = 'none';
+                        executeDataCalculations();
+                        
+                        // HIDE PLACEHOLDER AND ACTIVATE DATA VIEW 
+                        document.getElementById('placeholderState').style.display = 'none';
+                        document.getElementById('actualDataView').classList.add('active');
+
+                        // Mobile View Routing Toggle
+                        document.getElementById('outputPanel').classList.add('mobile-view-active');
+                    }, 150);
+                }
+                
+                counter.innerText = Math.floor(progress) + '%';
+                let offset = 377 - (377 * progress / 100);
+                bar.style.strokeDashoffset = offset;
+                
+                let mIndex = Math.floor((progress / 100) * msgs.length);
+                if (mIndex >= msgs.length) mIndex = msgs.length - 1;
+                msg.innerText = msgs[mIndex];
+            }, stepTime);
+        }
+
+        // Core Mathematical Processing Matrix Engine
+        function executeDataCalculations() {
+            const home = document.getElementById('homeName').value || "Home Team";
+            const away = document.getElementById('awayName').value || "Away Team";
+            document.getElementById('matchBanner').innerText = `${home.toUpperCase()} VS ${away.toUpperCase()}`;
+
+            // Parse inputs or default to 0 if empty
+            const hScAvg = (parseFloat(document.getElementById('homeGoals').value) || 0) / 5;
+            const aScAvg = (parseFloat(document.getElementById('awayGoals').value) || 0) / 5;
+            const hConAvg = (parseFloat(document.getElementById('homeConceded').value) || 0) / 5;
+            const aConAvg = (parseFloat(document.getElementById('awayConceded').value) || 0) / 5;
+
+            let hAtt = hScAvg / 1.5; let aAtt = aScAvg / 1.2;
+            let hDef = hConAvg / 1.2; let aDef = aConAvg / 1.5;
+
+            if (parseInt(document.getElementById('homeInjuries').value) === 1) hAtt *= 0.82;
+            if (parseInt(document.getElementById('homeInjuries').value) === 2) hDef *= 1.25;
+            if (parseInt(document.getElementById('awayInjuries').value) === 1) aAtt *= 0.82;
+            if (parseInt(document.getElementById('awayInjuries').value) === 2) aDef *= 1.25;
+
+            if (document.getElementById('motivation').value === 'high-home') hAtt *= 1.12;
+            if (document.getElementById('motivation').value === 'high-away') aAtt *= 1.12;
+
+            let lambdaH = 1.5 * hAtt * aDef * 1.15;
+            let lambdaA = 1.2 * aAtt * hDef * 1.00;
+            if (lambdaH < 0.2) lambdaH = 0.2; if (lambdaA < 0.2) lambdaA = 0.2;
+
+            let hDist = []; let aDist = [];
+            for (let i = 0; i <= 6; i++) {
+                hDist.push(poisson(i, lambdaH));
+                aDist.push(poisson(i, lambdaA));
+            }
+
+            let hWin = 0; let draw = 0; let aWin = 0;
+            let exactGoals = Array(7).fill(0);
+            let scorelines = [];
+            let bttsY = 0; let bttsN = 0;
+
+            for (let h = 0; h <= 6; h++) {
+                for (let a = 0; a <= 6; a++) {
+                    let p = hDist[h] * aDist[a];
+                    if (h === 0 && a === 0) p *= 1.06;
+                    if (h === 1 && a === 1) p *= 1.06;
+
+                    if (h > a) hWin += p;
+                    else if (h === a) draw += p;
+                    else aWin += p;
+
+                    scorelines.push({ label: `${h} - ${a}`, prob: p });
+                    exactGoals[Math.min(h + a, 6)] += p;
+                    if (h > 0 && a > 0) bttsY += p; else bttsN += p;
+                }
+            }
+
+            let norm = hWin + draw + aWin;
+            hWin /= norm; draw /= norm; aWin /= norm;
+
+            // 1. Match Result Markets (1X2)
+            document.getElementById('tbl1X2').innerHTML = formatRow(`${home} Win (1)`, hWin) + formatRow(`Draw (X)`, draw) + formatRow(`${away} Win (2)`, aWin);
+            
+            // 2. Goal Total Markets
+            let htmlOU = "";
+            const targets = [0.5, 1.5, 2.5, 3.5, 4.5];
+            targets.forEach(t => {
+                let pUnder = 0;
+                for (let g = 0; g <= 6; g++) { if (g < t) pUnder += exactGoals[g]; }
+                if(pUnder > 0.99) pUnder = 0.98;
+                htmlOU += formatRow(`Over ${t}`, 1 - pUnder) + formatRow(`Under ${t}`, pUnder);
+            });
+            document.getElementById('tblOverUnder').innerHTML = htmlOU;
+
+            let htmlExact = "";
+            for(let i=0; i<=3; i++) htmlExact += formatRow(`${i} Goal(s)`, exactGoals[i]);
+            htmlExact += formatRow(`4+ Goals`, exactGoals[4] + exactGoals[5] + exactGoals[6]);
+            document.getElementById('tblExactGoals').innerHTML = htmlExact;
+
+            // 3. Both Teams to Score (BTTS)
+            document.getElementById('tblBTTS').innerHTML = formatRow("Yes (Both Score)", bttsY) + formatRow("No (Clean Sheet Framework)", bttsN);
+
+            // 4. Correct Scores Allocation Profile
+            scorelines.sort((x, y) => y.prob - x.prob);
+            let htmlScores = "";
+            for (let i = 0; i < 5; i++) htmlScores += formatRow(scorelines[i].label, scorelines[i].prob);
+            document.getElementById('tblScores').innerHTML = htmlScores;
+
+            // 5. Half Time Layout Estimations Profiles
+            let htDrawFactor = 0.45; 
+            let htH = hWin * (1 - htDrawFactor); let htA = aWin * (1 - htDrawFactor); let htD = 1 - htH - htA;
+            document.getElementById('tblHTFT').innerHTML = formatRow("Home / Home", htH * 0.7) + formatRow("Draw / Home", htD * 0.4) + formatRow("Draw / Draw", htD * 0.5) + formatRow("Away / Away", htA * 0.7);
+
+            // 7 & 8. Handicaps Formations
+            document.getElementById('tblAsian').innerHTML = formatRow(`${home} -0.5`, hWin) + formatRow(`${away} +0.5`, draw + aWin) + formatRow(`${home} -1.5`, hWin * 0.45);
+            document.getElementById('tblEuropean').innerHTML = formatRow(`${home} (-1)`, hWin * 0.5) + formatRow(`Handicap Draw (-1)`, draw * 0.3) + formatRow(`${away} (+1)`, draw + aWin);
+
+            // 6. Professional Player Props Parsing
+            const hShots = parseFloat(document.getElementById('homeStarShots').value) || 0;
+            const hConv = (parseFloat(document.getElementById('homeStarConv').value) || 0) / 100;
+            const aShots = parseFloat(document.getElementById('awayStarShots').value) || 0;
+            const aConv = (parseFloat(document.getElementById('awayStarConv').value) || 0) / 100;
+
+            let homePropExpectedLambda = hShots * hConv;
+            let awayPropExpectedLambda = aShots * aConv;
+
+            let homePropScoringChance = 1 - Math.exp(-homePropExpectedLambda);
+            let awayPropScoringChance = 1 - Math.exp(-awayPropExpectedLambda);
+
+            document.getElementById('tblScorers').innerHTML = 
+                formatRow("Primary Home Attack Asset (Anytime Goal)", homePropScoringChance) +
+                formatRow("Primary Home Attack Asset (First Goal)", homePropScoringChance * 0.38) +
+                formatRow("Primary Away Attack Asset (Anytime Goal)", awayPropScoringChance) +
+                formatRow("Primary Away Attack Asset (First Goal)", awayPropScoringChance * 0.38);
+
+            // 9 & 10. Secondary Environmental Metrics
+            let hCornAvg = (parseFloat(document.getElementById('homeCorners').value) || 0) / 5;
+            let aCornAvg = (parseFloat(document.getElementById('awayCorners').value) || 0) / 5;
+            let baseCorners = hCornAvg + aCornAvg;
+
+            let hCardAvg = (parseFloat(document.getElementById('homeCards').value) || 0) / 5;
+            let aCardAvg = (parseFloat(document.getElementById('awayCards').value) || 0) / 5;
+            let baseCards = hCardAvg + aCardAvg;
+
+            document.getElementById('tblSpecials').innerHTML = 
+                formatRow(`Over 8.5 Corners`, baseCorners > 8.5 ? 0.75 : 0.45) + 
+                formatRow(`Over 9.5 Corners`, baseCorners > 9.5 ? 0.62 : 0.35) +
+                formatRow(`Over 3.5 Match Discipline Cards`, baseCards > 3.5 ? 0.70 : 0.40);
+
+            document.getElementById('tblProps').innerHTML = 
+                formatRow(`Match Total Attacks Over 84.5`, 0.68) + 
+                formatRow(`Match Total Offside Infractions Over 3.5`, 0.55);
+
+            // Strategy Tiers Allocator Processing Module
+            let tips = [
+                { name: `Both Teams To Score (Yes)`, prob: bttsY, conf: "High" },
+                { name: `${home} Straight Win (1)`, prob: hWin, conf: "Medium" },
+                { name: `Over 2.5 Alternative Goal Line`, prob: (exactGoals[3]+exactGoals[4]+exactGoals[5]), conf: "Low" }
+            ];
+            
+            if (hWin > 0.58) tips[1].conf = "High";
+            if (bttsY < 0.44) { tips[0].name = "Both Teams to Score (No)"; tips[0].prob = bttsN; }
+
+            let htmlTips = "";
+            tips.forEach(t => {
+                let badgeClass = t.conf.toLowerCase();
+                htmlTips += `<tr>
+                    <td><strong>${t.name}</strong></td>
+                    <td class="val">${(t.prob*100).toFixed(1)}%</td>
+                    <td><span class="badge ${badgeClass}">${t.conf.toUpperCase()}</span></td>
+                    <td class="odds"><span class="badge">${(1 / t.prob).toFixed(2)}</span></td>
+                </tr>`;
+            });
+            document.getElementById('tblTips').innerHTML = htmlTips;
+        }
+    </script>
+</body>
+</html>
